@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Financeiro de Energia Solar (Light/RJ)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f9fc; }
+        .input-param { background-color: #fffbef; border: 1px solid #fcd34d; }
+        .result-box { background-color: #e0f2fe; border: 2px solid #38bdf8; }
+        .economy-box { background-color: #d1fae5; border: 2px solid #10b981; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white shadow-xl rounded-xl p-6 md:p-10">
+        <h1 class="text-3xl font-extrabold text-blue-800 mb-2">☀️ Simulador de Economia Solar (Light/RJ)</h1>
+        <p class="text-gray-600 mb-8">Baseado nos dados da Light e ANEEL para Nova Iguaçu - Válido para 2025.</p>
+
+        <!-- Container Principal -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Coluna de Parâmetros -->
+            <div class="lg:col-span-1 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 border-b pb-2">1. Parâmetros Editáveis</h2>
+                
+                <!-- Input Group: Irradiação -->
+                <div class="mb-4">
+                    <label for="irradiacao" class="block text-sm font-medium text-gray-700">Irradiação Solar Média (kWh/m²/dia - Nova Iguaçu)</label>
+                    <input type="number" id="irradiacao" value="4.8" min="3" step="0.1" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+                
+                <!-- Input Group: Módulos -->
+                <div class="mb-4">
+                    <label for="numModulos" class="block text-sm font-medium text-gray-700">Nº de Módulos (unidades)</label>
+                    <input type="number" id="numModulos" value="9" min="1" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+                
+                <!-- Input Group: Potência Módulo -->
+                <div class="mb-4">
+                    <label for="potenciaModulo" class="block text-sm font-medium text-gray-700">Potência por Módulo (Wp)</label>
+                    <input type="number" id="potenciaModulo" value="585" min="100" step="5" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+                
+                <!-- Input Group: Consumo -->
+                <div class="mb-4">
+                    <label for="consumo" class="block text-sm font-medium text-gray-700">Consumo Mensal Médio (kWh)</label>
+                    <input type="number" id="consumo" value="450" min="50" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+                
+                <!-- Input Group: Tarifa Cheia -->
+                <div class="mb-4">
+                    <label for="tarifaCheia" class="block text-sm font-medium text-gray-700">Tarifa Cheia (R$/kWh c/ Impostos)</label>
+                    <input type="number" id="tarifaCheia" value="1.22478" min="0.5" step="0.00001" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+
+                <!-- Input Group: COSIP -->
+                <div class="mb-4">
+                    <label for="cosip" class="block text-sm font-medium text-gray-700">Custo de Iluminação Pública (COSIP) (R$)</label>
+                    <input type="number" id="cosip" value="27.58" min="0" step="0.01" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+
+                <!-- Input Group: Faturamento Mínimo -->
+                <div class="mb-4">
+                    <label for="fatMin" class="block text-sm font-medium text-gray-700">Faturamento Mínimo (kWh - Trifásico)</label>
+                    <input type="number" id="fatMin" value="100" min="30" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                </div>
+
+                <!-- Input Group: TUSD Fio B -->
+                <div class="mb-4">
+                    <label for="tusdB" class="block text-sm font-medium text-gray-700">TUSD Fio B (R$/kWh - P. Líquido)</label>
+                    <input type="number" id="tusdB" value="0.44035" min="0" step="0.00001" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                    <p class="text-xs text-gray-500 mt-1">Valor da TUSD Light B1/B2 (sem impostos) para base de cálculo.</p>
+                </div>
+
+                <!-- Input Group: Percentual Fio B -->
+                <div class="mb-4">
+                    <label for="percFioB" class="block text-sm font-medium text-gray-700">Percentual do Fio B Cobrado (2025)</label>
+                    <input type="number" id="percFioB" value="45" min="0" max="100" oninput="calculateSimulation()" class="input-param mt-1 block w-full rounded-md p-2 shadow-sm text-sm">
+                    <p class="text-xs text-gray-500 mt-1">Conforme a Lei 14.300 (45% em 2025).</p>
+                </div>
+            </div>
+
+            <!-- Coluna de Resultados e Análise -->
+            <div class="lg:col-span-2 p-4">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 border-b pb-2">2. Resultados e Análise</h2>
+
+                <!-- Resultados da Geração -->
+                <div class="bg-indigo-50 p-4 rounded-lg shadow-inner mb-6">
+                    <h3 class="text-lg font-semibold text-indigo-700 mb-3">Produção do Sistema</h3>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <p class="text-gray-600">Potência Instalada (kWp):</p>
+                            <p id="potenciaTotal" class="text-lg font-bold text-indigo-900">0.00 kWp</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600">Geração Estimada (kWh/mês):</p>
+                            <p id="geracaoMensal" class="text-lg font-bold text-indigo-900">0.00 kWh</p>
+                            <p class="text-xs text-gray-500">(Fator de Perda de 25% incluído)</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Resultados Financeiros -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- Fatura Antiga -->
+                    <div class="result-box p-4 rounded-lg shadow">
+                        <p class="text-sm font-medium text-blue-700">Custo Mensal (Sem Solar)</p>
+                        <p id="custoAntigo" class="text-2xl font-extrabold text-blue-900 mt-1">R$ 0,00</p>
+                    </div>
+
+                    <!-- Fatura Atual -->
+                    <div class="result-box p-4 rounded-lg shadow">
+                        <p class="text-sm font-medium text-blue-700">Fatura Mensal Final (Com Solar)</p>
+                        <p id="faturaFinal" class="text-2xl font-extrabold text-blue-900 mt-1">R$ 0,00</p>
+                    </div>
+                </div>
+
+                <!-- Economia -->
+                <div class="economy-box p-4 rounded-lg shadow-lg mb-6 text-center">
+                    <p class="text-lg font-semibold text-green-700">ECONOMIA ANUAL ESTIMADA</p>
+                    <p id="economiaMensal" class="text-4xl font-extrabold text-green-800 my-1">R$ 0,00</p>
+                    <p id="economiaPercentual" class="text-base text-green-600">0.00% de Redução</p>
+                    <p class="text-sm font-bold text-green-700 mt-3 border-t pt-2">Em 12 meses: <span id="economiaAnual">R$ 0,00</span></p>
+                </div>
+                
+                <!-- Detalhes da Cobrança e Créditos -->
+                <div class="bg-yellow-50 p-4 rounded-lg shadow-inner">
+                    <h3 class="text-lg font-semibold text-yellow-700 mb-3">Detalhamento da Fatura e Créditos</h3>
+                    <div class="space-y-2 text-sm">
+                        <p>Faturamento Mínimo (100 kWh @ Tarifa Cheia): <span id="custoMinimo" class="font-semibold float-right">R$ 0,00</span></p>
+                        <p class="border-b pb-2">Custo do Fio B (45% da TUSD sobre energia injetada): <span id="custoFioB" class="font-semibold float-right">R$ 0,00</span></p>
+                        <p class="text-gray-700">Custo Total de Energia (Base): <span id="custoEnergia" class="font-bold float-right">R$ 0,00</span></p>
+                        <p>Custo COSIP/Outros: <span id="custoCosip" class="font-semibold float-right">R$ 0,00</span></p>
+                        <div class="pt-2 border-t mt-2">
+                            <p class="text-red-700 font-bold">Crédito Acumulado para o Próximo Mês:</p>
+                            <p id="creditoAcumulado" class="text-2xl font-extrabold text-red-900 float-right">0.00 kWh</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Função utilitária para formatar valores monetários
+        const formatCurrency = (value) => new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        }).format(value);
+
+        // Função principal de cálculo
+        function calculateSimulation() {
+            // 1. Coleta de Parâmetros
+            const irradiacao = parseFloat(document.getElementById('irradiacao').value);
+            const numModulos = parseInt(document.getElementById('numModulos').value);
+            const potenciaModulo = parseFloat(document.getElementById('potenciaModulo').value);
+            const consumo = parseFloat(document.getElementById('consumo').value);
+            const tarifaCheia = parseFloat(document.getElementById('tarifaCheia').value);
+            const cosip = parseFloat(document.getElementById('cosip').value);
+            const fatMin = parseFloat(document.getElementById('fatMin').value);
+            const tusdB = parseFloat(document.getElementById('tusdB').value);
+            const percFioB = parseFloat(document.getElementById('percFioB').value) / 100; // Converte para decimal
+            
+            // 2. Cálculos de Produção
+            // Fator de Perda (PR - Performance Ratio) tipicamente 75%
+            const PR = 0.75; 
+            const diasMes = 30;
+
+            const potenciaTotalKWp = (numModulos * potenciaModulo) / 1000;
+            const geracaoMensal = potenciaTotalKWp * irradiacao * diasMes * PR;
+
+            // 3. Simulação Financeira (Cenário SEM Solar)
+            const custoAntigo = (consumo * tarifaCheia) + cosip;
+
+            // 4. Simulação Financeira (Cenário COM Solar - Nova Regra GD)
+            
+            let faturaFinal = 0;
+            let creditoAcumulado = 0;
+            let custoFioB = 0;
+            let custoMinimo = 0;
+
+            // O sistema sempre fatura o maior entre o consumo físico e o mínimo contratual
+            const energiaFaturada = Math.max(consumo, fatMin);
+            
+            // a) Energia Paga (Tarifa Cheia)
+            // Na Nova GD, paga-se a Tarifa Cheia (TE + TUSD) sobre a energia não compensada.
+            // A energia *paga* em tarifa cheia é o MÍNIMO (100 kWh no seu caso), pois a Geração é maior que o Consumo.
+            
+            if (geracaoMensal >= consumo) {
+                // A Geração cobre todo o Consumo. O cliente só paga o Faturamento Mínimo.
+                const energiaPagaCheia = fatMin; // 100 kWh
+                custoMinimo = energiaPagaCheia * tarifaCheia;
+
+                // b) Custo do Fio B (Componente TUSD)
+                // O Fio B é cobrado sobre a energia que o gerador injetou e que foi usada para COMPENSAR o consumo.
+                // Volume Compensado = Consumo Total - Energia Paga Cheia (Mínimo)
+                const volumeFioB = consumo - energiaPagaCheia; // 450 - 100 = 350 kWh
+                
+                // O Fio B é calculado sobre o valor *líquido* da TUSD (tusdB)
+                custoFioB = volumeFioB * tusdB * percFioB;
+
+                // c) Cálculo de Créditos
+                creditoAcumulado = geracaoMensal - consumo;
+
+            } else {
+                // A Geração é INFERIOR ao Consumo.
+                const energiaPagaCheia = consumo - geracaoMensal;
+                custoMinimo = energiaPagaCheia * tarifaCheia; // Valor da energia que faltou
+
+                // Não há créditos, e o custo do Fio B não se aplica na mesma lógica de 'compensação'.
+                // Quando a Geração é menor que o consumo, a compensação máxima é a geração.
+                // Energia compensada = Geração
+                const volumeFioB = geracaoMensal - fatMin; // Fio B só sobre o excedente da TUSD
+
+                if (volumeFioB > 0) {
+                     custoFioB = volumeFioB * tusdB * percFioB;
+                }
+                
+                creditoAcumulado = 0;
+            }
+
+            // 5. Custo Final e Economia
+            const custoEnergia = custoMinimo + custoFioB;
+            faturaFinal = custoEnergia + cosip;
+            
+            const economiaMensal = custoAntigo - faturaFinal;
+            const economiaPercentual = (economiaMensal / custoAntigo) * 100;
+            const economiaAnual = economiaMensal * 12;
+
+
+            // 6. Atualização da Interface
+            document.getElementById('potenciaTotal').textContent = potenciaTotalKWp.toFixed(3) + ' kWp';
+            document.getElementById('geracaoMensal').textContent = geracaoMensal.toFixed(2) + ' kWh';
+            document.getElementById('custoAntigo').textContent = formatCurrency(custoAntigo);
+            document.getElementById('faturaFinal').textContent = formatCurrency(faturaFinal);
+            
+            document.getElementById('custoMinimo').textContent = formatCurrency(custoMinimo);
+            document.getElementById('custoFioB').textContent = formatCurrency(custoFioB);
+            document.getElementById('custoEnergia').textContent = formatCurrency(custoEnergia);
+            document.getElementById('custoCosip').textContent = formatCurrency(cosip);
+            
+            document.getElementById('economiaMensal').textContent = formatCurrency(economiaMensal);
+            document.getElementById('economiaPercentual').textContent = economiaPercentual.toFixed(2) + '% de Redução';
+            document.getElementById('economiaAnual').textContent = formatCurrency(economiaAnual);
+            
+            // Destaque para o Crédito
+            if (creditoAcumulado > 0) {
+                document.getElementById('creditoAcumulado').textContent = creditoAcumulado.toFixed(2) + ' kWh';
+                document.getElementById('creditoAcumulado').classList.remove('text-red-900');
+                document.getElementById('creditoAcumulado').classList.add('text-green-800');
+            } else {
+                document.getElementById('creditoAcumulado').textContent = '0.00 kWh';
+                document.getElementById('creditoAcumulado').classList.remove('text-green-800');
+                document.getElementById('creditoAcumulado').classList.add('text-red-900');
+            }
+        }
+
+        // Inicializa a simulação ao carregar a página
+        window.onload = function() {
+            calculateSimulation();
+        }
+    </script>
+</body>
+</html>
